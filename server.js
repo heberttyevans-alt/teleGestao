@@ -34,7 +34,7 @@ app.use((req, res) => {
 
 app.use((err, req, res, next) => {
     console.error("Erro na API:", err);
-    return res.status(status).json({
+    return res.status(err.statusCode || 500).json({
         erro: err.message || "Erro interno do servidor.",
     });
 });
