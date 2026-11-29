@@ -12,6 +12,12 @@ enum TipoPessoa {
   PJ
 }
 
+enum StatusOrdemServico {
+  ABERTO
+  ANDAMENTO
+  ENCERRADO
+}
+
 model Usuario {
   id       Int      @id @default(autoincrement())
   nome     String
@@ -20,23 +26,55 @@ model Usuario {
   perfil   String   @default("TECNICO")
   ativo    Boolean  @default(true)
   criadoEm DateTime @default(now())
+
+  ordensTecnico OrdemServico[] @relation("TecnicoOrdens")
 }
 
 model Cliente {
-  id          Int        @id @default(autoincrement())
-  nome        String     @db.VarChar(191)
-  tipoPessoa  TipoPessoa @default(PF)
-  documento   String?    @unique @db.VarChar(14)
-  email       String?    @db.VarChar(191)
-  telefone    String?    @db.VarChar(20)
-  logradouro  String?    @db.VarChar(191)
-  numero      String?    @db.VarChar(20)
-  complemento String?    @db.VarChar(100)
-  bairro      String?    @db.VarChar(100)
-  cidade      String?    @db.VarChar(100)
-  estado      String?    @db.Char(2)
-  cep         String?    @db.VarChar(8)
-  ativo       Boolean    @default(true)
-  criadoEm    DateTime   @default(now())
-  atualizadoEm DateTime  @updatedAt
+  id           Int      @id @default(autoincrement())
+  nome         String   @db.VarChar(191)
+  tipoPessoa   TipoPessoa @default(PF)
+  documento    String?  @unique @db.VarChar(14)
+  email        String?  @db.VarChar(191)
+  telefone     String?  @db.VarChar(20)
+  logradouro   String?  @db.VarChar(191)
+  numero       String?  @db.VarChar(20)
+  complemento  String?  @db.VarChar(100)
+  bairro       String?  @db.VarChar(100)
+  cidade       String?  @db.VarChar(100)
+  estado       String?  @db.Char(2)
+  cep          String?  @db.VarChar(8)
+  ativo        Boolean  @default(true)
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  ordensServico OrdemServico[] @relation("ClienteOrdens")
+}
+
+model OrdemServico {
+  id                  Int                @id @default(autoincrement())
+  numero              String             @unique @db.VarChar(30)
+  descricao            String             @db.VarChar(191)
+  observacoes          String?            @db.Text
+  enderecoAtendimento  String             @db.VarChar(191)
+  dataAgendada         DateTime           @db.Date
+  horarioAgendado      String?            @db.VarChar(5)
+
+  status               StatusOrdemServico @default(ABERTO)
+
+  clienteId            Int
+  cliente              Cliente            @relation("ClienteOrdens", fields: [clienteId], references: [id])
+
+  tecnicoId            Int?
+  tecnico              Usuario?           @relation("TecnicoOrdens", fields: [tecnicoId], references: [id])
+
+  criadoEm             DateTime           @default(now())
+  vinculadoEm          DateTime?
+  concluidaEm          DateTime?
+  atualizadoEm         DateTime           @updatedAt
+
+  @@index([status])
+  @@index([clienteId])
+  @@index([tecnicoId])
+  @@map("ordens_servico")
 }

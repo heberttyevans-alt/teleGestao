@@ -1,4 +1,4 @@
-import * as clientesController from "../services/clientes.services.js";
+import * as clientesServices from "../services/clientes.services.js";
 
 export const listarClientes = async (req, res, next) => {
     try{
@@ -12,9 +12,9 @@ export const listarClientes = async (req, res, next) => {
     }
 };
 
-export const bucarPorId = async (req, res,next) => {
+export const buscarPorId = async (req, res, next) => {
     try{
-        const cliente = await clientes.Services.buscarPorId(req.params.id);
+        const cliente = await clientesServices.buscarPorId(req.params.id);
         if(!cliente){
             return res.status(404).json({
                 mesagem: "Cliente não encontrado ou não existe."
