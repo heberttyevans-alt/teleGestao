@@ -1,36 +1,48 @@
 import { prisma } from "../prisma.js";
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
+
+const camposUsuario = {
+    id: true,
+    nome: true,
+    email: true,
+    perfil: true,
+    ativo: true,
+    disponibilidade: true,
+    notificacoes: true,
+    matricula: true,
+    telefone: true,
+    polo: true,
+    veiculo: true,
+    criadoEm: true,
+};
+
+const criarErro = (mensagem, statusCode) => {
+    const erro = new Error(mensagem);
+    erro.statusCode = statusCode;
+    return erro;
+};
 
 export const listar = async () => {
     return await prisma.usuario.findMany({
         where: { ativo: true },
-        select: {
-            id: true,
-            nome: true,
-            email: true,
-            perfil: true,
-            ativo: true,
-            criadoEm: true,
-        },
+        select: camposUsuario,
     });
 };
 
 export const buscarPorId = async (id) => {
+    const usuarioId = Number(id);
+
+    if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
+        throw criarErro("ID de usuário inválido.", 400);
+    }
+
     const usuario = await prisma.usuario.findUnique({
-        where: { id: Number(id) },
-        select: {
-            id: true,
-            nome: true,
-            email: true,
-            perfil: true,
-            ativo: true,
-            criadoEm: true,
-        },
+        where: { id: usuarioId },
+        select: camposUsuario,
     });
 
     if (!usuario) {
-        throw new Error("Usuário não encontrado.");
+        throw criarErro("Usuário não encontrado.", 404);
     }
 
     return usuario;
@@ -38,18 +50,50 @@ export const buscarPorId = async (id) => {
 
 
 export const insert = async (dados) => {
-    const { nome, email, senha, perfil } = dados;
+    if (!dados || typeof dados !== "object" || Array.isArray(dados)) {
+        throw criarErro("Envie os dados do usuário em formato JSON.", 400);
+    }
 
-    if (!nome || !email || !senha) {
-        throw new Error("Nome, e-mail e senha são obrigatórios.");
+    const {
+        nome,
+        email,
+        senha,
+        perfil,
+        matricula,
+        telefone,
+        polo,
+        veiculo,
+    } = dados;
+
+    if (
+        typeof nome !== "string" ||
+        !nome.trim() ||
+        typeof email !== "string" ||
+        !email.trim() ||
+        typeof senha !== "string" ||
+        !senha
+    ) {
+        throw criarErro("Nome, e-mail e senha são obrigatórios.", 400);
+    }
+
+    if (perfil !== undefined && typeof perfil !== "string") {
+        throw criarErro("perfil deve ser texto.", 400);
+    }
+
+    const camposOpcionais = { matricula, telefone, polo, veiculo };
+
+    for (const [campo, valor] of Object.entries(camposOpcionais)) {
+        if (valor !== undefined && valor !== null && typeof valor !== "string") {
+            throw criarErro(`${campo} deve ser texto.`, 400);
+        }
     }
 
     const usuarioExistente = await prisma.usuario.findUnique({
-        where: { email },
+        where: { email: email.trim() },
     });
 
     if (usuarioExistente) {
-        throw new Error("Este e-mail já está em uso.");
+        throw criarErro("Este e-mail já está em uso.", 409);
     }
 
     const saltRounds = 10;
@@ -57,58 +101,18 @@ export const insert = async (dados) => {
 
     const novoUsuario = await prisma.usuario.create({
         data: {
-            nome,
-            email,
+            nome: nome.trim(),
+            email: email.trim(),
             senha: senhaHash,
             perfil: perfil || "TECNICO",
             ativo: true,
+            matricula: matricula?.trim() || null,
+            telefone: telefone?.trim() || null,
+            polo: polo?.trim() || null,
+            veiculo: veiculo?.trim() || null,
         },
-        select: {
-            id: true,
-            nome: true,
-            email: true,
-            perfil: true,
-            ativo: true,
-            criadoEm: true,
-        },
+        select: camposUsuario,
     });
 
     return novoUsuario;
-};
-
-
-export const login = async (email, senha) => {
-    if (!email || !senha) {
-        throw new Error("E-mail e senha são obrigatórios.");
-    }
-
-    const usuario = await prisma.usuario.findUnique({
-        where: { email },
-    });
-
-    if (!usuario || !usuario.ativo) {
-        throw new Error("Credenciais inválidas ou usuário inativo.");
-    }
-
-
-    const senhaValida = await bcrypt.compare(senha, usuario.senha);
-    if (!senhaValida) {
-        throw new Error("Credenciais inválidas.");
-    }
-
-    const payload = {
-        id: usuario.id,
-        nome: usuario.nome,
-        email: usuario.email,
-        perfil: usuario.perfil,
-    };
-
-    const token = jwt.sign(payload, process.env.JWT_SECRET, {
-        expiresIn: process.env.JWT_EXPIRES_IN || "8h",
-    });
-
-    return {
-        usuario: payload,
-        token,
-    };
 };

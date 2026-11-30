@@ -9,6 +9,10 @@ authRouter.post("/login", authController.login);
 
 // Rotas que precisam do header "Authorization: Bearer <token>"
 authRouter.get("/me", autenticarToken, authController.me);
+authRouter.patch("/me", autenticarToken, authController.atualizarPreferencias);
+authRouter.get("/me/foto", autenticarToken, authController.obterFoto);
+authRouter.put("/me/foto", autenticarToken, authController.salvarFoto);
+authRouter.delete("/me/foto", autenticarToken, authController.removerFoto);
 authRouter.patch("/alterar-senha", autenticarToken, authController.alterarSenha);
 
 export default authRouter;

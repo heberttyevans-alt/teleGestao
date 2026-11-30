@@ -18,14 +18,28 @@ enum StatusOrdemServico {
   ENCERRADO
 }
 
+enum DisponibilidadeTecnico {
+  DISPONIVEL
+  EM_ATENDIMENTO
+  PAUSA
+}
+
 model Usuario {
-  id       Int      @id @default(autoincrement())
-  nome     String
-  email    String   @unique
-  senha    String
-  perfil   String   @default("TECNICO")
-  ativo    Boolean  @default(true)
-  criadoEm DateTime @default(now())
+  id                    Int                    @id @default(autoincrement())
+  nome                  String
+  email                 String                 @unique
+  senha                 String
+  perfil                String                 @default("TECNICO")
+  ativo                 Boolean                @default(true)
+  disponibilidade       DisponibilidadeTecnico @default(DISPONIVEL)
+  notificacoes          Boolean                @default(true)
+  matricula             String?                @unique @db.VarChar(30)
+  telefone              String?                @db.VarChar(20)
+  polo                  String?                @db.VarChar(100)
+  veiculo               String?                @db.VarChar(100)
+  fotoPerfil            Bytes?                 @db.LongBlob
+  fotoPerfilMimeType    String?                @db.VarChar(50)
+  criadoEm              DateTime               @default(now())
 
   ordensTecnico OrdemServico[] @relation("TecnicoOrdens")
 }

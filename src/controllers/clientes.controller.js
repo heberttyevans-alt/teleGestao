@@ -15,13 +15,8 @@ export const listarClientes = async (req, res, next) => {
 export const buscarPorId = async (req, res, next) => {
     try{
         const cliente = await clientesServices.buscarPorId(req.params.id);
-        if(!cliente){
-            return res.status(404).json({
-                mesagem: "Cliente não encontrado ou não existe."
-            })
-        }
         return res.status(200).json({
-            mesagem: "Cliente encontrado com sucesso.",
+            mensagem: "Cliente encontrado com sucesso.",
             dados: cliente,
         });
     } catch (error){
@@ -43,10 +38,10 @@ export const criarCliente = async (req, res, next) => {
 
 export const atualizarCliente = async (req, res, next) => {
     try{
-        const clienteAtualizado = await clientesServices.atualizarClientes(req.params.id, req.body);
+        const clienteAtualizado = await clientesServices.atualizarCliente(req.params.id, req.body);
 
         return res.status(200).json({
-            mesagem: "Cliente atualizado com sucesso.",
+            mensagem: "Cliente atualizado com sucesso.",
             dados: clienteAtualizado,
         });
     } catch (error){

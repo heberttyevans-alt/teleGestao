@@ -1,6 +1,6 @@
 # API TeleGestao
 
-API REST para o sistema TeleGestao, desenvolvida com Node.js e Express. O backend fornece autenticação JWT, consulta de perfil e um dashboard protegido. O dashboard ainda usa dados simulados; o modelo Prisma atual contém somente usuários.
+API REST para o sistema TeleGestao, desenvolvida com Node.js, Express e Prisma. Usuários, clientes e ordens de serviço são consultados e persistidos no MySQL/MariaDB.
 
 ## Tecnologias
 
@@ -70,7 +70,7 @@ API REST para o sistema TeleGestao, desenvolvida com Node.js e Express. O backen
    npx prisma migrate deploy
    ```
 
-   A instalação executa `prisma generate` pelo script `postinstall`. As migrações atuais criam a tabela `Usuario`.
+   A instalação executa `prisma generate` pelo script `postinstall`. As migrações criam as tabelas de usuários, clientes e ordens de serviço e os campos de perfil.
 
 ## Executar
 
@@ -99,66 +99,25 @@ GET http://localhost:3000/api/health
 | `GET` | `/api/health` | Não | Verifica se a API está ativa. |
 | `POST` | `/api/auth/login` | Não | Valida credenciais do banco e retorna um token JWT. |
 | `GET` | `/api/auth/me` | Bearer JWT | Retorna o perfil do usuário autenticado. |
+| `PATCH` | `/api/auth/me` | Bearer JWT | Atualiza disponibilidade e preferência de notificações do usuário autenticado. |
+| `GET` | `/api/auth/me/foto` | Bearer JWT | Retorna a foto do perfil armazenada no banco. |
+| `PUT` | `/api/auth/me/foto` | Bearer JWT | Salva uma foto JPEG, PNG ou WebP de até 5 MB no banco. |
+| `DELETE` | `/api/auth/me/foto` | Bearer JWT | Remove a foto do perfil. |
 | `PATCH` | `/api/auth/alterar-senha` | Bearer JWT | Altera a senha do usuário autenticado. |
-| `GET` | `/api/dashboard` | Bearer JWT | Retorna dados agregados simulados para o dashboard. |
+| `GET` | `/api/dashboard` | Bearer JWT | Retorna métricas e ordens lidas do banco. |
+| `GET` | `/api/ordens` | Bearer JWT | Lista ordens do banco; técnicos veem ordens abertas e as próprias ordens. |
+| `GET` | `/api/ordens/:id` | Bearer JWT | Consulta uma ordem. |
+| `POST` | `/api/ordens` | Bearer JWT | Cria uma ordem no banco. |
+| `PATCH` | `/api/ordens/:id/pegar` | Bearer JWT | Vincula uma ordem aberta ao técnico autenticado. |
+| `PATCH` | `/api/ordens/:id/status` | Bearer JWT | Atualiza o status da ordem. |
+| `GET`, `POST`, `PUT`, `DELETE` | `/api/clientes` | Bearer JWT | Operações de clientes persistidas no banco. |
+| `GET`, `POST` | `/api/usuarios` | Bearer JWT | Consulta usuários e cadastra usuários no banco. |
 
-Os routers de `/api/ordens`, `/api/clientes` e `/api/usuarios` estão montados no servidor, mas ainda não fornecem funcionalidades completas. O schema contém somente o modelo `Usuario`; ordens e clientes não são persistidos no banco.
+O banco não recebe dados de demonstração automaticamente. É necessário cadastrar usuários e clientes reais antes de autenticar e criar ordens. A criação de usuários exige autenticação; o primeiro usuário deve ser provisionado por um processo administrativo seguro.
 
-## Testar login e dashboard no Postman
-
-O banco recém-criado não contém usuários e ainda não há um fluxo funcional de cadastro. Para criar um usuário de teste, crie temporariamente `seed-test-user.mjs` na raiz do backend:
-
-```javascript
-import "dotenv/config";
-import bcrypt from "bcrypt";
-import { prisma } from "./src/prisma.js";
-
-const email = "teste@exemplo.com";
-const senha = await bcrypt.hash("TroqueEstaSenha123!", 10);
-
-await prisma.usuario.upsert({
-  where: { email },
-  update: {
-    nome: "Usuário de Teste",
-    senha,
-    perfil: "TECNICO",
-    ativo: true,
-  },
-  create: {
-    nome: "Usuário de Teste",
-    email,
-    senha,
-    perfil: "TECNICO",
-    ativo: true,
-  },
-});
-
-await prisma.$disconnect();
-console.log(`Usuário de teste preparado: ${email}`);
-```
-
-Execute o script e remova-o após o teste:
-
-```powershell
-node .\seed-test-user.mjs
-```
-
-No Postman, envie uma requisição `POST` para `http://localhost:3000/api/auth/login`, usando **Body → raw → JSON**:
-
-```json
-{
-  "email": "teste@exemplo.com",
-  "senha": "TroqueEstaSenha123!"
-}
-```
-
-Copie o campo `token` da resposta, sem aspas. Para testar o dashboard, envie `GET http://localhost:3000/api/dashboard` e, em **Authorization**, escolha **Bearer Token** e cole o token. A resposta contém ordens de exemplo definidas no código, não dados do banco.
-
-## Segurança e limitações
+## Segurança
 
 - Não use a conta `root` ou segredos de desenvolvimento em produção.
 - Não versione `.env`, credenciais, tokens ou dados reais.
-- O dashboard contém dados simulados.
-- As rotas de ordens, clientes e usuários não são recursos prontos para uso.
-- Não há seed automático nem testes automatizados configurados.
-- Antes de publicar o backend, implemente validação e autorização adequadas, revise CORS e configure segredos e banco para produção.
+- Não há seed automático; respostas vazias refletem tabelas sem registros.
+- Antes de publicar o backend, revise CORS e configure segredos e banco para produção.
