@@ -33,3 +33,14 @@ export const autenticarToken = (req, res, next) => {
   }
 };
 
+export const autorizarPerfil = (... perfisPermitidos) => (req, res, next) => {
+  if(
+    !req.usuario ||
+    !perfisPermitidos.includes(req.usuario.perfil)
+  ){
+    return res.status(403).json({
+      erro: 'Acesso permitido somente para administradores e RH.'
+    });
+  }
+  return next()
+};

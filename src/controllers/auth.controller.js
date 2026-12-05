@@ -7,6 +7,12 @@ export const login = async (req, res) => {
     return res.status(200).json(resultado);
 };
 
+export const loginAdmin = async (req, res) => {
+    const { email, senha } = req.body || {};
+    const resultado = await authServices.loginAdmin(email, senha);
+    return res.status(200).json(resultado);
+};
+
 export const me = async (req, res) => {
     const usuario = await authServices.buscarPerfil(req.usuario.id);
     return res.status(200).json(usuario);

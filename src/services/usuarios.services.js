@@ -76,8 +76,11 @@ export const insert = async (dados) => {
         throw criarErro("Nome, e-mail e senha são obrigatórios.", 400);
     }
 
-    if (perfil !== undefined && typeof perfil !== "string") {
-        throw criarErro("perfil deve ser texto.", 400);
+    if (perfil !== undefined && perfil !== "TECNICO") {
+        throw criarErro(
+            "O cadastro comum só pode criar usuários técnicos.",
+            403,
+        );
     }
 
     const camposOpcionais = { matricula, telefone, polo, veiculo };
@@ -104,7 +107,7 @@ export const insert = async (dados) => {
             nome: nome.trim(),
             email: email.trim(),
             senha: senhaHash,
-            perfil: perfil || "TECNICO",
+            perfil: "TECNICO",
             ativo: true,
             matricula: matricula?.trim() || null,
             telefone: telefone?.trim() || null,

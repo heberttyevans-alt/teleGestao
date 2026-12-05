@@ -32,7 +32,7 @@ const criarErro = (mensagem, statusCode) => {
 };
 
 
-export const login = async (email, senha) => {
+export const login = async (email, senha, perfilPermitido = null) => {
     if (typeof email !== "string" || typeof senha !== "string" || !email.trim() || !senha) {
         throw criarErro("E-mail e senha são obrigatórios.", 400);
     }
@@ -42,7 +42,11 @@ export const login = async (email, senha) => {
         where: { email: emailLimpo },
     });
 
-    if (!usuario || !usuario.ativo) {
+    if (
+        !usuario ||
+        !usuario.ativo ||
+        (perfilPermitido && usuario.perfil !== perfilPermitido)
+    ) {
         throw criarErro("Credencial inválida ou usuário inativo.", 401);
     }
 
@@ -71,6 +75,8 @@ export const login = async (email, senha) => {
         token,
     };
 };
+
+export const loginAdmin = (email, senha) => login(email, senha, "ADMIN");
 
 export const buscarPerfil = async (id) => {
     const usuarioId = Number(id);
